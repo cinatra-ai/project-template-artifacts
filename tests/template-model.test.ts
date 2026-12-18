@@ -1,0 +1,96 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+
+import {
+  offsetText,
+  parseProjectTemplate,
+  taskFields,
+  templateFacts,
+  templateSummary,
+  versionText,
+} from "../src/project-template-model";
+import { shippedText } from "./props-fixture";
+
+function release() {
+  const parsed = parseProjectTemplate(shippedText("release-announcement"));
+  if (!parsed.ok) throw new Error(`expected a template, got ${parsed.reason}`);
+  return parsed.template;
+}
+
+describe("the template read", () => {
+  it("reads a shipped skeleton: its name, its anchor and each task", () => {
+    const t = release();
+    expect(t.name).toBe("Release announcement");
+    expect(t.anchorLabel).toBe("Target release date");
+    expect(t.tasks.map((x) => x.title)).toEqual([
+      "Release kickoff",
+      "Draft the launch blog post",
+      "Legal sign-off",
+      "Announce the release is live",
+    ]);
+  });
+
+  it("names a dependency by the title of the task it waits for", () => {
+    expect(release().tasks[1]?.dependsOn).toEqual(["Release kickoff"]);
+  });
+
+  it("names every case it cannot read", () => {
+    expect(parseProjectTemplate("{")).toEqual({ ok: false, reason: "not-json" });
+    expect(parseProjectTemplate("[]")).toEqual({ ok: false, reason: "not-an-object" });
+    expect(parseProjectTemplate(JSON.stringify({ formatVersion: "x", tasks: [] }))).toEqual({
+      ok: false,
+      reason: "format-version",
+    });
+    expect(parseProjectTemplate(JSON.stringify({ formatVersion: "cinatra.ai/project-template@1", tasks: [] }))).toEqual({
+      ok: false,
+      reason: "no-tasks",
+    });
+  });
+});
+
+describe("the lines a person reads", () => {
+  it("states a due day relative to the anchor", () => {
+    expect(offsetText(-14, "Target release date")).toBe("14 days before the target release date");
+    expect(offsetText(-1, "Target release date")).toBe("1 day before the target release date");
+    expect(offsetText(0, "Target release date")).toBe("On the target release date");
+    expect(offsetText(2, "Target release date")).toBe("2 days after the target release date");
+  });
+
+  it("states each task's due day, dependencies, approval gate and assigned agent", () => {
+    const t = release();
+    const fields = (i: number) => Object.fromEntries(taskFields(t.tasks[i]!, t.anchorLabel).map((f) => [f.key, f.value]));
+    expect(fields(1)).toMatchObject({
+      due: "7 days before the target release date",
+      dependsOn: "Release kickoff",
+      approval: "None",
+      worker: "@cinatra-ai/blog-pipeline-agent ^0.1.0, as launch-blog-writer",
+    });
+    expect(fields(2)).toMatchObject({
+      approval: "legal-signoff, approved at the organization level",
+      worker: "None: a person does this task",
+    });
+    expect(fields(0)).toMatchObject({ dependsOn: "No other task" });
+  });
+
+  it("draws no line for what a task does not carry", () => {
+    const parsed = parseProjectTemplate(shippedText("blog-content"));
+    if (!parsed.ok) throw new Error("expected a template");
+    const keys = taskFields(parsed.template.tasks[2]!, parsed.template.anchorLabel).map((f) => f.key);
+    expect(keys).not.toContain("start");
+    expect(keys).not.toContain("acceptance");
+    expect(Object.fromEntries(taskFields(parsed.template.tasks[2]!, "x").map((f) => [f.key, f.value])).due).toBe("No due date");
+  });
+
+  it("summarizes a template in one line", () => {
+    const t = release();
+    expect(templateFacts(t)).toBe("Project template · 4 tasks · Dates count from the target release date");
+    expect(templateSummary(t)).toBe("Project template · Release announcement · 4 tasks");
+  });
+
+  it("reads each version form a worker may name", () => {
+    expect(versionText({ kind: "semver-range", range: "^1.0.0" })).toBe("^1.0.0");
+    expect(versionText({ kind: "exact", version: "1.2.3" })).toBe("1.2.3");
+    expect(versionText({ kind: "git-ref", ref: "main" })).toBe("main");
+    expect(versionText({ kind: "other" })).toBeNull();
+  });
+});
