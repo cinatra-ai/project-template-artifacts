@@ -26,6 +26,7 @@ const pkg = JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", imp
     dependencies: unknown[];
     artifact: {
       accepts: unknown;
+      templates: Array<{ id: string; form: string; mimeType: string; path: string; default?: boolean }>;
       ui: { renderers: Record<string, { representations?: string[] }> };
       objectTypes: Array<{ type: string }>;
     };
@@ -85,5 +86,16 @@ describe("the shipped skeletons", () => {
       expect(existsSync(fileURLToPath(new URL(`.${path}`, import.meta.url)))).toBe(true);
       expect(pkg.exports[path]).toBe(path);
     }
+  });
+
+  it("declares each shipped skeleton in the descriptor templates facet", () => {
+    expect(pkg.cinatra.artifact.templates.map((x) => x.id)).toEqual(Object.keys(SHIPPED_PROJECT_TEMPLATES));
+    for (const x of pkg.cinatra.artifact.templates) {
+      expect(x.form).toBe("file");
+      expect(x.mimeType).toBe(PROJECT_TEMPLATE_MIME);
+      expect(x.path).toBe(SHIPPED_PROJECT_TEMPLATES[x.id]);
+      expect(pkg.files).toContain(x.path.split("/")[1]);
+    }
+    expect(pkg.cinatra.artifact.templates.filter((x) => x.default).length).toBe(1);
   });
 });
