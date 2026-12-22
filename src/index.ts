@@ -91,9 +91,19 @@ export interface ProjectTemplateObjectTypeClaim {
   schema: { type: "object" };
 }
 
+/** One file template the package declares in its descriptor `templates` facet. */
+export interface ProjectTemplateVariant {
+  id: string;
+  form: "file";
+  mimeType: string;
+  path: string;
+  default?: boolean;
+}
+
 /** The typed mirror of the authoritative `cinatra.artifact` descriptor. */
 export interface ProjectTemplateArtifactsManifest {
   accepts: { file: { mimeTypes: string[] } };
+  templates: ProjectTemplateVariant[];
   ui: {
     abiVersion: 1;
     sdkAbiRange: string;
@@ -104,6 +114,16 @@ export interface ProjectTemplateArtifactsManifest {
 
 export const projectTemplateArtifactsManifest: ProjectTemplateArtifactsManifest = {
   accepts: { file: { mimeTypes: [PROJECT_TEMPLATE_MIME] } },
+  templates: [
+    {
+      id: "release-announcement",
+      form: "file",
+      mimeType: PROJECT_TEMPLATE_MIME,
+      path: SHIPPED_PROJECT_TEMPLATES["release-announcement"]!,
+      default: true,
+    },
+    { id: "blog-content", form: "file", mimeType: PROJECT_TEMPLATE_MIME, path: SHIPPED_PROJECT_TEMPLATES["blog-content"]! },
+  ],
   ui: {
     abiVersion: 1,
     sdkAbiRange: "^2.10.0",

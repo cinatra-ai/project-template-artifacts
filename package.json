@@ -64,6 +64,21 @@
           ]
         }
       },
+      "templates": [
+        {
+          "id": "release-announcement",
+          "form": "file",
+          "mimeType": "application/vnd.cinatra.project-template+json",
+          "path": "./templates/release-announcement.json",
+          "default": true
+        },
+        {
+          "id": "blog-content",
+          "form": "file",
+          "mimeType": "application/vnd.cinatra.project-template+json",
+          "path": "./templates/blog-content.json"
+        }
+      ],
       "ui": {
         "abiVersion": 1,
         "sdkAbiRange": "^2.10.0",
