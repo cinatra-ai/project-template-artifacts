@@ -146,7 +146,9 @@ function versionConstraintOk(value: unknown): boolean {
  * the format tag, stable ids, a non-empty task list with unique ids, dependency
  * edges to known tasks without a self-edge, a repeat or a cycle, whole day
  * offsets with due not before start, a well-formed worker reference with one
- * binding per role, and unique approval and acceptance ids. Pure and total.
+ * binding per role (compared by the field its constraint's kind names), approval
+ * ids unique across the template and acceptance ids unique within a task. Pure
+ * and total, also for a very long chain of tasks.
  */
 export function templateContractViolations(input: unknown): string[] {
   const out: string[] = [];
@@ -168,6 +170,7 @@ export function templateContractViolations(input: unknown): string[] {
   });
 
   const roles = new Map<string, string>();
+  const approvals = new Set<string>();
   const edges = new Map<string, string[]>();
   tasks.forEach((t, i) => {
     if (!isObject(t)) return;
@@ -204,8 +207,11 @@ export function templateContractViolations(input: unknown): string[] {
       if (typeof w.packageName !== "string" || w.packageName.trim() === "") out.push(`${at}.worker.packageName: empty`);
       if (!versionConstraintOk(w.versionConstraint)) out.push(`${at}.worker.versionConstraint: malformed`);
       if (isStableId(w.role) && typeof w.packageName === "string" && versionConstraintOk(w.versionConstraint)) {
+        // The compared value is the one field the constraint's kind names; a
+        // stray field of another kind never decides the binding.
         const vc = w.versionConstraint as Record<string, unknown>;
-        const binding = JSON.stringify([w.packageName, vc.kind, vc.range ?? vc.version ?? vc.ref]);
+        const value = vc.kind === "semver-range" ? vc.range : vc.kind === "exact" ? vc.version : vc.ref;
+        const binding = JSON.stringify([w.packageName, vc.kind, value]);
         const prev = roles.get(w.role);
         if (prev === undefined) roles.set(w.role, binding);
         else if (prev !== binding) out.push(`${at}.worker.role: bound to more than one package or version`);
@@ -214,6 +220,8 @@ export function templateContractViolations(input: unknown): string[] {
 
     if (t.approval !== undefined && t.approval !== null) {
       if (!isObject(t.approval) || !isStableId(t.approval.id)) out.push(`${at}.approval.id: not a stable token`);
+      else if (approvals.has(t.approval.id)) out.push(`${at}.approval.id: duplicate`);
+      else approvals.add(t.approval.id);
     }
 
     if (t.acceptance !== undefined) {
@@ -232,19 +240,33 @@ export function templateContractViolations(input: unknown): string[] {
     }
   });
 
-  // Acyclic: a depth-first walk over the known edges.
+  // Acyclic: a depth-first walk over the known edges, with its own stack so a
+  // long chain never exhausts the call stack (1 = on the path, 2 = finished).
   const state = new Map<string, 1 | 2>();
-  const visit = (id: string): boolean => {
-    state.set(id, 1);
-    for (const next of edges.get(id) ?? []) {
-      if (state.get(next) === 1) return true;
-      if (state.get(next) === undefined && visit(next)) return true;
+  const hasCycleFrom = (root: string): boolean => {
+    const stack: Array<{ id: string; next: number }> = [{ id: root, next: 0 }];
+    state.set(root, 1);
+    while (stack.length > 0) {
+      const frame = stack[stack.length - 1]!;
+      const deps = edges.get(frame.id) ?? [];
+      if (frame.next >= deps.length) {
+        state.set(frame.id, 2);
+        stack.pop();
+        continue;
+      }
+      const dep = deps[frame.next]!;
+      frame.next += 1;
+      const seen = state.get(dep);
+      if (seen === 1) return true;
+      if (seen === undefined) {
+        state.set(dep, 1);
+        stack.push({ id: dep, next: 0 });
+      }
     }
-    state.set(id, 2);
     return false;
   };
   for (const id of edges.keys()) {
-    if (state.get(id) === undefined && visit(id)) {
+    if (state.get(id) === undefined && hasCycleFrom(id)) {
       out.push("tasks: dependency cycle");
       break;
     }

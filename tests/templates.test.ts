@@ -43,6 +43,12 @@ describe("the rules are live", () => {
     ["an empty task title", (t) => void (t.tasks[0]!.title = ""), "tasks[0].title: empty"],
     ["an approval without a stable id", (t) => void (t.tasks[2]!.approval = { id: "a b" }), "tasks[2].approval.id: not a stable token"],
     ["one role bound to two packages", (t) => void (t.tasks[0]!.worker = { ...(t.tasks[1]!.worker as Json), packageName: "@cinatra-ai/other-agent" }), "tasks[1].worker.role: bound to more than one package or version"],
+    ["one role bound to two exact versions that carry the same stray range", (t) => {
+      const worker = t.tasks[1]!.worker as Json;
+      t.tasks[0]!.worker = { ...worker, versionConstraint: { kind: "exact", version: "1.0.0", range: "^1.0.0" } };
+      t.tasks[1]!.worker = { ...worker, versionConstraint: { kind: "exact", version: "2.0.0", range: "^1.0.0" } };
+    }, "tasks[1].worker.role: bound to more than one package or version"],
+    ["two tasks with one approval id", (t) => void (t.tasks[0]!.approval = { id: "legal-signoff" }), "tasks[2].approval.id: duplicate"],
     ["two acceptance entries with one id", (t) => void (t.tasks[0]!.acceptance = [{ id: "a", description: "x" }, { id: "a", description: "y" }]), "tasks[0].acceptance[1].id: duplicate"],
   ];
   for (const [what, breakIt, expected] of cases) {

@@ -47,6 +47,20 @@ describe("the template read", () => {
     });
   });
 
+  it("reads a very long chain of tasks without running out of stack, and still finds its cycle", () => {
+    const count = 50_000;
+    const tasks = Array.from({ length: count }, (_, i) => ({
+      id: `t${i}`,
+      title: `Task ${i}`,
+      ...(i > 0 ? { dependsOn: [`t${i - 1}`] } : {}),
+    }));
+    const chain = { formatVersion: "cinatra.ai/project-template@1", id: "chain", name: "Chain", anchor: { id: "start" }, tasks };
+    const read = parseProjectTemplate(JSON.stringify(chain));
+    expect(read.ok).toBe(true);
+    tasks[0] = { ...tasks[0]!, dependsOn: [`t${count - 1}`] };
+    expect(parseProjectTemplate(JSON.stringify(chain))).toEqual({ ok: false, reason: "contract", violations: ["tasks: dependency cycle"] });
+  });
+
   it("refuses a template that breaks the contract, with the rules it breaks", () => {
     const broken = JSON.parse(shippedText("release-announcement")) as { tasks: Array<Record<string, unknown>> };
     broken.tasks[0]!.dependsOn = ["announce"];
