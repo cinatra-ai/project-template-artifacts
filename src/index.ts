@@ -42,6 +42,7 @@ export {
   PROJECT_TEMPLATE_OBJECT_TYPE,
   PROJECT_TEMPLATE_FORMAT_VERSION,
   parseProjectTemplate,
+  templateContractViolations,
   taskFields,
   templateFacts,
   templateSummary,

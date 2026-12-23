@@ -16,3 +16,4 @@ Once a release of this package is published, install it from the Cinatra marketp
 - Read a template as one view: each task with its due day, the tasks it waits for, its approval gate and its assigned agent
 - See a checklist as the row icon in the Artifacts list
 - Read a named reason, never a blank panel, when a template cannot be drawn
+- See a template that breaks the `cinatra.ai/project-template@1` contract refused with the rules it breaks (ids, dependencies without a cycle, day offsets, one agent binding per role, approval and acceptance ids), never drawn as a plan

@@ -46,6 +46,17 @@ describe("the template read", () => {
       reason: "no-tasks",
     });
   });
+
+  it("refuses a template that breaks the contract, with the rules it breaks", () => {
+    const broken = JSON.parse(shippedText("release-announcement")) as { tasks: Array<Record<string, unknown>> };
+    broken.tasks[0]!.dependsOn = ["announce"];
+    broken.tasks[3]!.schedule = { startOffsetDays: 2, dueOffsetDays: 1 };
+    expect(parseProjectTemplate(JSON.stringify(broken))).toEqual({
+      ok: false,
+      reason: "contract",
+      violations: ["tasks[3].schedule: due before start", "tasks: dependency cycle"],
+    });
+  });
 });
 
 describe("the lines a person reads", () => {

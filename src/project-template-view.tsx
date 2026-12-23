@@ -85,11 +85,14 @@ const PARSE_MESSAGES: Record<TemplateParseReason, string> = {
   "format-version":
     "This template cannot be drawn: it is not in the cinatra.ai/project-template@1 form this view reads.",
   "no-tasks": "This template cannot be drawn: it holds no task.",
+  contract: "This template cannot be drawn: it does not meet the cinatra.ai/project-template@1 contract.",
 };
 
-/** The sentence a reader sees when the stored template cannot be read. */
-export function templateParseMessage(reason: TemplateParseReason): string {
-  return PARSE_MESSAGES[reason] ?? PARSE_MESSAGES["format-version"];
+/** The sentence a reader sees when the stored template cannot be read; for a
+ * template that breaks the contract, followed by the rules it breaks. */
+export function templateParseMessage(reason: TemplateParseReason, violations: readonly string[] = []): string {
+  const message = PARSE_MESSAGES[reason] ?? PARSE_MESSAGES["format-version"];
+  return reason === "contract" && violations.length > 0 ? `${message} ${violations.join("; ")}` : message;
 }
 
 /** One field, read only. */
@@ -134,7 +137,7 @@ export function readTemplateView(text: string): { heading: string | null; body: 
       heading: null,
       body: (
         <div style={noticeStyle} data-template-floor={parsed.reason}>
-          {templateParseMessage(parsed.reason)}
+          {templateParseMessage(parsed.reason, parsed.reason === "contract" ? parsed.violations : [])}
         </div>
       ),
     };

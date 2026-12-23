@@ -1,6 +1,6 @@
 {
   "name": "@cinatra-ai/project-template-artifacts",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "Apache-2.0",
   "description": "Project templates: the tasks of a project, their due days, dependencies, approval gates and the agent that does each task, independent of any project tool.",
   "type": "module",
