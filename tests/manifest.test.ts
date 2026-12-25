@@ -1,6 +1,7 @@
 // @vitest-environment node
 // The authoritative manifest (package.json#cinatra) and its typed mirror agree,
-// and the package declares one item type and nothing that runs.
+// and the package declares two types (the project template item and the project
+// binding record) and nothing that runs.
 
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -8,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
+  PROJECT_BINDING_OBJECT_TYPE,
   PROJECT_TEMPLATE_MIME,
   PROJECT_TEMPLATE_OBJECT_TYPE,
   SHIPPED_PROJECT_TEMPLATES,
@@ -28,7 +30,7 @@ const pkg = JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", imp
       accepts: unknown;
       templates: Array<{ id: string; form: string; mimeType: string; path: string; default?: boolean }>;
       ui: { renderers: Record<string, { representations?: string[] }> };
-      objectTypes: Array<{ type: string }>;
+      objectTypes: Array<{ type: string; claim: string; dispositions: unknown; schema: Record<string, unknown> }>;
     };
   };
 };
@@ -69,12 +71,45 @@ describe("the item type", () => {
     }
   });
 
-  it("claims the one project template object type", () => {
+  it("claims the project template object type and the project binding record type", () => {
     expect(PROJECT_TEMPLATE_OBJECT_TYPE).toBe("@cinatra-ai/project-template-artifacts:project-template");
-    expect(pkg.cinatra.artifact.objectTypes.map((c) => c.type)).toEqual([PROJECT_TEMPLATE_OBJECT_TYPE]);
+    expect(PROJECT_BINDING_OBJECT_TYPE).toBe("@cinatra-ai/project-template-artifacts:project-binding");
+    expect(pkg.cinatra.artifact.objectTypes.map((c) => c.type)).toEqual([PROJECT_TEMPLATE_OBJECT_TYPE, PROJECT_BINDING_OBJECT_TYPE]);
   });
 
   it("is mirrored exactly by the typed manifest", () => {
+    expect(projectTemplateArtifactsManifest).toEqual(pkg.cinatra.artifact);
+  });
+});
+
+describe("the project binding record", () => {
+  // One record per project reference: the project manager agent saves it only if
+  // absent (identity = its externalId, project-binding:<project reference>) and
+  // compares it on every later run. The package draws nothing for it: the host's
+  // default detail shows the record, read only.
+  const binding = () => pkg.cinatra.artifact.objectTypes.find((c) => c.type === PROJECT_BINDING_OBJECT_TYPE)!;
+  const FIELDS = ["externalId", "projectRef", "templateArtifactId", "toolAgent", "projectManager"];
+
+  it("is a dedicated claim with the item type's dispositions", () => {
+    expect(binding().claim).toBe("dedicated");
+    expect(binding().dispositions).toEqual(pkg.cinatra.artifact.objectTypes[0]!.dispositions);
+  });
+
+  it("requires the project reference, the template item, the tool agent and the project manager as text", () => {
+    const schema = binding().schema as { type: string; required: string[]; properties: Record<string, { type: string; minLength?: number; pattern?: string }> };
+    expect(schema.type).toBe("object");
+    expect(schema.required).toEqual(FIELDS);
+    for (const field of FIELDS) {
+      expect(schema.properties[field]?.type, field).toBe("string");
+      expect(schema.properties[field]?.minLength, field).toBe(1);
+    }
+    expect(schema.properties.externalId?.pattern).toBe("^project-binding:[A-Za-z0-9._:-]{1,64}$");
+  });
+
+  it("is drawn by no renderer of this package", () => {
+    for (const renderer of Object.values(pkg.cinatra.artifact.ui.renderers)) {
+      expect(JSON.stringify(renderer)).not.toContain("binding");
+    }
     expect(projectTemplateArtifactsManifest).toEqual(pkg.cinatra.artifact);
   });
 });

@@ -1,6 +1,6 @@
 {
   "name": "@cinatra-ai/project-template-artifacts",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "Apache-2.0",
   "description": "Project templates: the tasks of a project, their due days, dependencies, approval gates and the agent that does each task, independent of any project tool.",
   "type": "module",
@@ -115,6 +115,49 @@
           },
           "schema": {
             "type": "object"
+          }
+        },
+        {
+          "type": "@cinatra-ai/project-template-artifacts:project-binding",
+          "claim": "dedicated",
+          "dispositions": {
+            "projection": "artifact-safe",
+            "pinnable": true,
+            "snapshotPolicy": "none",
+            "sensitivity": "normal"
+          },
+          "schema": {
+            "type": "object",
+            "required": [
+              "externalId",
+              "projectRef",
+              "templateArtifactId",
+              "toolAgent",
+              "projectManager"
+            ],
+            "properties": {
+              "externalId": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^project-binding:[A-Za-z0-9._:-]{1,64}$"
+              },
+              "projectRef": {
+                "type": "string",
+                "minLength": 1
+              },
+              "templateArtifactId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "toolAgent": {
+                "type": "string",
+                "minLength": 1
+              },
+              "projectManager": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
           }
         }
       ]

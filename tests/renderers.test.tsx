@@ -55,12 +55,19 @@ describe("the detail slot", () => {
       [reviewProps(textContent(text.slice(0, 20), { byteLength: 9999, truncated: true })), "content-truncated"],
       [reviewProps(textContent("not json")), "not-json"],
       [reviewProps(textContent(JSON.stringify({ formatVersion: "x" }))), "format-version"],
+      [reviewProps(textContent(JSON.stringify({ ...JSON.parse(text), id: "a b" }))), "contract"],
     ];
     for (const [snapshot, reason] of cases) {
       const html = renderToStaticMarkup(<Detail {...snapshot} />);
       expect(html, reason).toMatch(new RegExp(`data-template-(detail-)?floor="${reason}"`));
       expect(html).toContain("Release announcement");
     }
+  });
+
+  it("names the rules a template breaks", () => {
+    const broken = { ...JSON.parse(shippedText("release-announcement")), id: "a b" };
+    const html = renderToStaticMarkup(<Detail {...reviewProps(textContent(JSON.stringify(broken)))} />);
+    expect(html).toContain("it does not meet the cinatra.ai/project-template@1 contract. id: not a stable token");
   });
 
   it("never throws on a snapshot that is not one", () => {

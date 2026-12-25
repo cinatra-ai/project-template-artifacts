@@ -8,6 +8,12 @@
 // the item type, its content form and the display that draws one template, and
 // it ships the first-party skeletons as plain files under `templates/`.
 //
+// It also declares the PROJECT BINDING record type: one record per project
+// reference, naming the template item, the tool agent and the project manager a
+// project was first set up with. The project manager agent saves it only if it
+// is absent and compares it on every later run; the host's default detail shows
+// it, read only. This package draws nothing for it and decides nothing.
+//
 // IT HOLDS DATA SHAPE AND DISPLAY ONLY. A template item is created on request,
 // by the project manager agent through the host's artifact tools, from one of
 // the shipped files; setting a project up in a tool and running it are agent
@@ -42,6 +48,7 @@ export {
   PROJECT_TEMPLATE_OBJECT_TYPE,
   PROJECT_TEMPLATE_FORMAT_VERSION,
   parseProjectTemplate,
+  templateContractViolations,
   taskFields,
   templateFacts,
   templateSummary,
@@ -67,6 +74,28 @@ export { TemplateFieldRow, TemplateTaskRecord, readTemplateView, templateParseMe
 
 import { PROJECT_TEMPLATE_MIME, PROJECT_TEMPLATE_OBJECT_TYPE } from "./project-template-model";
 
+/** The object type of a project binding record. */
+export const PROJECT_BINDING_OBJECT_TYPE = "@cinatra-ai/project-template-artifacts:project-binding";
+
+/** The fields of a project binding record, all required text. `externalId` is
+ * `project-binding:<project reference>`, the record's identity. */
+export const PROJECT_BINDING_FIELDS = ["externalId", "projectRef", "templateArtifactId", "toolAgent", "projectManager"] as const;
+
+type TextField = { type: "string"; minLength: 1; pattern?: string };
+
+const PROJECT_BINDING_SCHEMA = {
+  type: "object" as const,
+  required: [...PROJECT_BINDING_FIELDS],
+  properties: Object.fromEntries(
+    PROJECT_BINDING_FIELDS.map((field): [string, TextField] => [
+      field,
+      field === "externalId"
+        ? { type: "string", minLength: 1, pattern: "^project-binding:[A-Za-z0-9._:-]{1,64}$" }
+        : { type: "string", minLength: 1 },
+    ]),
+  ),
+};
+
 /** The first-party skeletons this package ships, by template id, as paths
  * inside the package. They are data: a template item is made from one only
  * when someone asks for a project in the chat. */
@@ -88,7 +117,7 @@ export interface ProjectTemplateObjectTypeClaim {
   type: string;
   claim: "dedicated";
   dispositions: { projection: "artifact-safe"; pinnable: true; snapshotPolicy: "none"; sensitivity: "normal" };
-  schema: { type: "object" };
+  schema: { type: "object"; required?: string[]; properties?: Record<string, TextField> };
 }
 
 /** One file template the package declares in its descriptor `templates` facet. */
@@ -139,6 +168,12 @@ export const projectTemplateArtifactsManifest: ProjectTemplateArtifactsManifest 
       claim: "dedicated",
       dispositions: { projection: "artifact-safe", pinnable: true, snapshotPolicy: "none", sensitivity: "normal" },
       schema: { type: "object" },
+    },
+    {
+      type: PROJECT_BINDING_OBJECT_TYPE,
+      claim: "dedicated",
+      dispositions: { projection: "artifact-safe", pinnable: true, snapshotPolicy: "none", sensitivity: "normal" },
+      schema: PROJECT_BINDING_SCHEMA,
     },
   ],
 };
