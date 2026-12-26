@@ -88,14 +88,14 @@ describe("the project binding record", () => {
   // compares it on every later run. The package draws nothing for it: the host's
   // default detail shows the record, read only.
   const binding = () => pkg.cinatra.artifact.objectTypes.find((c) => c.type === PROJECT_BINDING_OBJECT_TYPE)!;
-  const FIELDS = ["externalId", "projectRef", "templateArtifactId", "toolAgent", "projectManager"];
+  const FIELDS = ["externalId", "projectRef", "templateArtifactId", "toolAgent", "toolWorkspace", "projectManager"];
 
   it("is a dedicated claim with the item type's dispositions", () => {
     expect(binding().claim).toBe("dedicated");
     expect(binding().dispositions).toEqual(pkg.cinatra.artifact.objectTypes[0]!.dispositions);
   });
 
-  it("requires the project reference, the template item, the tool agent and the project manager as text", () => {
+  it("requires every binding field as text", () => {
     const schema = binding().schema as { type: string; required: string[]; properties: Record<string, { type: string; minLength?: number; pattern?: string }> };
     expect(schema.type).toBe("object");
     expect(schema.required).toEqual(FIELDS);
@@ -104,6 +104,18 @@ describe("the project binding record", () => {
       expect(schema.properties[field]?.minLength, field).toBe(1);
     }
     expect(schema.properties.externalId?.pattern).toBe("^project-binding:[A-Za-z0-9._:-]{1,64}$");
+  });
+
+  it("requires a nonblank toolWorkspace and accepts a Plane workspace and project ID", () => {
+    const schema = binding().schema as { required: string[]; properties: { toolWorkspace: { pattern: string; maxLength?: number } } };
+    expect(schema.required).toContain("toolWorkspace");
+    const { pattern, maxLength } = schema.properties.toolWorkspace;
+    const workspace = new RegExp(pattern);
+    expect("").not.toMatch(workspace);
+    expect(" \t\n").not.toMatch(workspace);
+    const plane = "product-development-workspace/12345678-1234-4321-8123-123456789abc";
+    expect(plane).toMatch(workspace);
+    expect(plane.length).toBeLessThanOrEqual(maxLength ?? Infinity);
   });
 
   it("is drawn by no renderer of this package", () => {
