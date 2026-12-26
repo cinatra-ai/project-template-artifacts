@@ -9,8 +9,8 @@
 // it ships the first-party skeletons as plain files under `templates/`.
 //
 // It also declares the PROJECT BINDING record type: one record per project
-// reference, naming the template item, the tool agent and the project manager a
-// project was first set up with. The project manager agent saves it only if it
+// reference, naming the template item, tool agent, tool workspace and project
+// manager used at setup. The project manager agent saves it only if it
 // is absent and compares it on every later run; the host's default detail shows
 // it, read only. This package draws nothing for it and decides nothing.
 //
@@ -79,7 +79,7 @@ export const PROJECT_BINDING_OBJECT_TYPE = "@cinatra-ai/project-template-artifac
 
 /** The fields of a project binding record, all required text. `externalId` is
  * `project-binding:<project reference>`, the record's identity. */
-export const PROJECT_BINDING_FIELDS = ["externalId", "projectRef", "templateArtifactId", "toolAgent", "projectManager"] as const;
+export const PROJECT_BINDING_FIELDS = ["externalId", "projectRef", "templateArtifactId", "toolAgent", "toolWorkspace", "projectManager"] as const;
 
 type TextField = { type: "string"; minLength: 1; pattern?: string };
 
@@ -91,7 +91,9 @@ const PROJECT_BINDING_SCHEMA = {
       field,
       field === "externalId"
         ? { type: "string", minLength: 1, pattern: "^project-binding:[A-Za-z0-9._:-]{1,64}$" }
-        : { type: "string", minLength: 1 },
+        : field === "toolWorkspace"
+          ? { type: "string", minLength: 1, pattern: "\\S" }
+          : { type: "string", minLength: 1 },
     ]),
   ),
 };
