@@ -24,14 +24,14 @@ describe("the detail slot", () => {
       expect(html).toContain(`data-template-field="${key}"`);
     }
     expect(html).toContain("14 days before the target release date");
-    expect(html).toContain("@cinatra-ai/blog-pipeline-agent ^0.1.0, as launch-blog-writer");
+    expect(html).toContain("@cinatra-ai/blog-pipeline-agent ^0.2.0, as launch-blog-writer");
     expect(html).toContain("legal-signoff, approved at the organization level");
   });
 
   it("draws the other shipped skeleton", () => {
     const html = renderToStaticMarkup(<Detail {...reviewProps(blog)} />);
     expect(html).toContain('data-project-template="blog-content"');
-    expect(html).toContain("@cinatra-ai/blog-wordpress-publish-agent ^0.1.0, as wordpress-draft-writer");
+    expect(html).toContain("@cinatra-ai/blog-wordpress-publish-agent ^0.7.0, as wordpress-draft-writer");
     expect(html).toContain("No due date");
   });
 

@@ -24,7 +24,7 @@
         "packageName": "@cinatra-ai/blog-pipeline-agent",
         "versionConstraint": {
           "kind": "semver-range",
-          "range": "^0.1.0"
+          "range": "^0.2.0"
         }
       }
     },
