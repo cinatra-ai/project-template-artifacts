@@ -88,7 +88,7 @@ describe("the lines a person reads", () => {
       due: "7 days before the target release date",
       dependsOn: "Release kickoff",
       approval: "None",
-      worker: "@cinatra-ai/blog-pipeline-agent ^0.1.0, as launch-blog-writer",
+      worker: "@cinatra-ai/blog-pipeline-agent ^0.2.0, as launch-blog-writer",
     });
     expect(fields(2)).toMatchObject({
       approval: "legal-signoff, approved at the organization level",
